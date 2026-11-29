@@ -2,23 +2,37 @@
 #include <stdio.h>
 #include <inttypes.h>
 
-#include "esp_system.h"
 #include "esp_timer.h"
+#include "sensor_event.h"
 
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 
 void app_main(void)
 {
-    printf("\n");
-    printf("Sistema domotico iniciado\n");
-    printf("ESP-IDF: %s\n", esp_get_idf_version());
+    sensor_event_t event = {
+        .type = SENSOR_TYPE_PIR,
+        .state = false,
+        .timestamp_us = 0
+    };
 
-    while (1)
+    printf("\nSensor interface test\n");
+
+    printf("Event size: %zu bytes\n",
+           sizeof(sensor_event_t));
+
+    while (true)
     {
-        int64_t timestamp = esp_timer_get_time();
+        event.state = !event.state;
 
-        printf("Uptime: %" PRId64 " us\n", timestamp);
+        event.timestamp_us = esp_timer_get_time();
+
+        printf(
+            "Sensor: %d | State: %d | Time: %" PRId64 " us\n",
+            (int)event.type,
+            (int)event.state,
+            event.timestamp_us
+        );
 
         vTaskDelay(pdMS_TO_TICKS(1000));
     }

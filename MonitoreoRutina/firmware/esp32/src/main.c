@@ -10,15 +10,16 @@
 #include "freertos/queue.h"
 
 #include "sensor_event.h"
-#include "pir_hcsr501.h"
+#include "reed_switch.h"
 
-#define PIR_GPIO GPIO_NUM_27
+#define REED_GPIO GPIO_NUM_25
 #define QUEUE_LENGTH 64
+#define REED_DEBOUNCE_MS 20
 
 void app_main(void)
 {
     printf("\n");
-    printf("HC-SR501 driver test\n");
+    printf("Reed switch driver test\n");
 
     QueueHandle_t event_queue = xQueueCreate(
         QUEUE_LENGTH,
@@ -35,38 +36,46 @@ void app_main(void)
         gpio_install_isr_service(0)
     );
 
-    pir_config_t config = {
-        .gpio = PIR_GPIO,
-        .event_queue = event_queue
+    reed_config_t config = {
+        .gpio = REED_GPIO,
+        .event_queue = event_queue,
+        .debounce_ms = REED_DEBOUNCE_MS
     };
 
     ESP_ERROR_CHECK(
-        pir_init(&config)
+        reed_init(&config)
+    );
+
+    ESP_ERROR_CHECK(
+        reed_start()
     );
 
     bool initial_state;
 
     ESP_ERROR_CHECK(
-        pir_read_status(&initial_state)
+        reed_read_status(&initial_state)
     );
 
-    int64_t initial_time = esp_timer_get_time();
-
-    ESP_ERROR_CHECK(
-        pir_start()
-    );
-
-    printf("PIR GPIO: %d\n", PIR_GPIO);
+    printf("Reed GPIO: %d\n", REED_GPIO);
 
     printf(
-        "Initial state: %d | Time: %" PRId64 " us\n",
-        (int)initial_state,
-        initial_time
+        "Debounce: %d ms\n",
+        REED_DEBOUNCE_MS
     );
 
-    printf("Waiting for PIR events...\n");
+    printf(
+        "Initial state: %d | %s | Time: %" PRId64
+        " us\n",
+        (int)initial_state,
+        initial_state ? "OPEN" : "CLOSED",
+        esp_timer_get_time()
+    );
+
+    printf("Waiting for reed events...\n");
 
     sensor_event_t event;
+
+    uint32_t confirmed_events = 0;
 
     while (true)
     {
@@ -76,14 +85,36 @@ void app_main(void)
                 portMAX_DELAY
             ) == pdTRUE)
         {
+            confirmed_events++;
+
+            int64_t processing_delay =
+                esp_timer_get_time()
+                - event.timestamp_us;
+
             printf(
-                "Sensor: %d | State: %d | Time: %" PRId64
-                " us | Dropped: %" PRIu32 "\n",
+                "Sensor: %d | State: %d | %s"
+                " | Time: %" PRId64 " us"
+                " | Raw: %" PRIu32
+                " | Valid: %" PRIu32
+                " | Delay: %" PRId64 " us"
+                " | Dropped: %" PRIu32 "\n",
+
                 (int)event.type,
                 (int)event.state,
+
+                event.state ? "OPEN" : "CLOSED",
+
                 event.timestamp_us,
-                pir_get_dropped_events()
+
+                reed_get_raw_edges(),
+
+                confirmed_events,
+
+                processing_delay,
+
+                reed_get_dropped_events()
             );
         }
     }
 }
+

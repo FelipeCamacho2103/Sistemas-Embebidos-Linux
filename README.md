@@ -9,3 +9,7 @@ Felipe Camacho
 Valeria Corredor
 
 Sergio González
+
+Proyecto 1: Servidor de Chat
+
+Proyecto 3: Monitoreo de Rutina

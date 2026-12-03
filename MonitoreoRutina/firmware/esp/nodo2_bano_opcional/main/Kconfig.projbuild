@@ -1,0 +1,19 @@
+menu "MIKASA - Configuracion del nodo"
+config MIKASA_WIFI_SSID
+    string "SSID Wi-Fi"
+    default "ISIA-Lab"
+config MIKASA_WIFI_PASSWORD
+    string "Clave Wi-Fi"
+    default ""
+config MIKASA_E18_GPIO
+    int "GPIO de entrada E18 (verifique cableado y placa)"
+    range 0 48
+    default 4
+config MIKASA_E18_ACTIVE_LEVEL
+    int "Nivel detectado (0 o 1)"
+    range 0 1
+    default 0
+config MIKASA_E18_WIRING_CONFIRMED
+    bool "Confirmo GPIO y nivel electrico seguro de 3.3 V"
+    default n
+endmenu

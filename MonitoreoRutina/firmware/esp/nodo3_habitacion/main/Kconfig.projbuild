@@ -1,0 +1,16 @@
+menu "MIKASA - Configuracion del nodo"
+config MIKASA_WIFI_SSID
+    string "SSID Wi-Fi"
+    default "ISIA-Lab"
+config MIKASA_WIFI_PASSWORD
+    string "Clave Wi-Fi"
+    default ""
+config MIKASA_DOOR_OPEN_LEVEL
+    int "Nivel GPIO4 con puerta abierta (0 o 1)"
+    range 0 1
+    default 1
+config MIKASA_SOUND_ACTIVE_LEVEL
+    int "Nivel GPIO26 con sonido detectado (0 o 1)"
+    range 0 1
+    default 0
+endmenu

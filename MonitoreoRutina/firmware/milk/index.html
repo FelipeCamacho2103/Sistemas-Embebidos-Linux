@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HogarSeguro · Monitor de Bienestar</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body { background: #F5F2EB; color: #18181B; min-height: 100vh; padding: 1.25rem; }
+
+    .shell { max-width: 1240px; margin: 0 auto; background: #FBF9F4; border-radius: 28px; padding: 1rem; display: grid; grid-template-columns: 210px 1fr 290px; gap: 1.25rem; min-height: calc(100vh - 2.5rem); box-shadow: 0 20px 50px rgba(24, 24, 27, 0.07); border: 1px solid #EAE5D9; }
+    @media (max-width: 1020px) { .shell { grid-template-columns: 1fr; } .sidebar { flex-direction: row; flex-wrap: wrap; } }
+
+    .sidebar { background: #161618; color: #F4F4F5; border-radius: 22px; padding: 1.5rem 1.1rem; display: flex; flex-direction: column; justify-content: space-between; }
+    .logo { font-size: 1.35rem; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 2rem; display: flex; align-items: center; gap: 0.5rem; }
+    .logo-dot { width: 12px; height: 12px; border-radius: 50%; background: #A3BE73; display: inline-block; }
+    .nav-group { display: flex; flex-direction: column; gap: 0.4rem; }
+    .nav-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: #71717A; margin: 0.75rem 0 0.35rem 0.65rem; }
+    .nav-item { background: transparent; border: none; color: #A1A1AA; text-align: left; padding: 0.7rem 0.85rem; border-radius: 12px; font-size: 0.9rem; font-weight: 500; cursor: pointer; transition: all 0.15s; display: flex; align-items: center; gap: 0.6rem; }
+    .nav-item:hover { background: #27272A; color: #FAFAFA; }
+    .nav-item.active { background: #27272A; color: #FFFFFF; font-weight: 600; }
+    .gw-status-box { background: #222225; border-radius: 14px; padding: 0.85rem; font-size: 0.8rem; color: #A1A1AA; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 0.4rem; }
+    .dot.green { background: #86EFAC; }
+    .dot.red { background: #FCA5A5; }
+    .dot.gray { background: #71717A; }
+
+    .main { padding: 0.5rem 0.25rem; display: flex; flex-direction: column; gap: 1.25rem; }
+    .greeting h1 { font-size: 1.75rem; font-weight: 800; letter-spacing: -0.02em; color: #18181B; }
+    .greeting p { color: #71717A; font-size: 0.92rem; margin-top: 0.25rem; }
+
+    .hero { border-radius: 22px; padding: 1.4rem 1.6rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; transition: all 0.25s; }
+    .hero.ok { background: #DCE8C6; color: #1E2E14; }
+    .hero.alert { background: #FAD2D2; color: #5C1414; animation: softPulse 2s infinite; }
+    .hero.waiting { background: #EFECE3; color: #3F3F46; }
+    @keyframes softPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.25); } 50% { box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); } }
+    .hero-title { font-size: 1.45rem; font-weight: 800; }
+    .hero-desc { font-size: 0.92rem; opacity: 0.85; margin-top: 0.2rem; }
+
+    .btn { border: none; border-radius: 999px; padding: 0.65rem 1.2rem; font-size: 0.85rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 0.45rem; transition: transform 0.15s, opacity 0.2s; }
+    .btn:active { transform: scale(0.97); }
+    .btn-dark { background: #18181B; color: #FFFFFF; }
+    .btn-dark:hover { opacity: 0.9; }
+    .btn-dark.active { background: #2563EB; }
+    .btn-soft { background: #EFECE3; color: #18181B; }
+    .btn-soft:hover { background: #E5E0D3; }
+
+    .section-title { font-size: 0.95rem; font-weight: 700; color: #27272A; display: flex; justify-content: space-between; align-items: center; }
+    .section-title span { font-size: 0.8rem; font-weight: 500; color: #71717A; }
+    .bento-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 1rem; }
+    .region-card { border-radius: 22px; padding: 1.25rem; cursor: pointer; transition: transform 0.18s, box-shadow 0.18s; }
+    .region-card:hover { transform: translateY(-3px); box-shadow: 0 12px 24px rgba(24, 24, 27, 0.08); }
+    .pastel-0 { background: #F7DF7C; }
+    .pastel-1 { background: #F5C2E0; }
+    .pastel-2 { background: #B8D0F2; }
+    .pastel-3 { background: #BDD39B; }
+    .region-card.has-alert { background: #FCA5A5 !important; }
+    .region-card.offline { background: #EAE6DC !important; opacity: 0.7; }
+
+    .card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.65rem; }
+    .region-name { font-size: 1.15rem; font-weight: 800; color: #18181B; }
+    .pill { font-size: 0.72rem; font-weight: 700; padding: 0.25rem 0.65rem; border-radius: 999px; background: rgba(255,255,255,0.65); color: #18181B; }
+    .pill.alert { background: #7F1D1D; color: #FFFFFF; }
+    .pill.off { background: rgba(24,24,27,0.12); color: #52525B; }
+    .region-desc { font-size: 0.84rem; color: #27272A; opacity: 0.85; margin-bottom: 0.9rem; }
+    .sensor-pills { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+    .sensor-pill { background: rgba(255,255,255,0.6); border-radius: 10px; padding: 0.35rem 0.6rem; font-size: 0.78rem; color: #3F3F46; }
+    .sensor-pill b { color: #18181B; }
+
+    .sensor-card { background: #FFFFFF; border: 1px solid #EAE5D9; border-radius: 18px; padding: 1.15rem; cursor: pointer; transition: all 0.18s; }
+    .sensor-card:hover { border-color: #18181B; transform: translateY(-2px); }
+    .sensor-card.selected { background: #18181B; color: #FFFFFF; border-color: #18181B; }
+    .sensor-card.selected .s-label, .sensor-card.selected .s-hint { color: #A1A1AA; }
+    .s-label { font-size: 0.78rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: #71717A; }
+    .s-val { font-size: 1.9rem; font-weight: 800; margin: 0.25rem 0; }
+    .s-hint { font-size: 0.78rem; color: #71717A; }
+
+    .chart-card { background: #FFFFFF; border: 1px solid #EAE5D9; border-radius: 22px; padding: 1.25rem; }
+    .chart-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.85rem; }
+    canvas { width: 100%; height: 230px; display: block; }
+
+    .right-panel { background: #F4F1E8; border-radius: 22px; padding: 1.25rem; display: flex; flex-direction: column; gap: 1.15rem; }
+    .audio-card { background: #FFFFFF; border-radius: 18px; padding: 1.1rem; border: 1px solid #EAE5D9; }
+    .audio-card h3 { font-size: 0.95rem; font-weight: 700; margin-bottom: 0.35rem; }
+    .audio-card p { font-size: 0.8rem; color: #71717A; margin-bottom: 0.85rem; }
+    .wave-box { display: none; align-items: center; gap: 0.6rem; background: #EEF2FF; color: #1E40AF; padding: 0.55rem 0.75rem; border-radius: 12px; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.75rem; }
+    .wave-box.visible { display: flex; }
+    .wave { display: inline-flex; align-items: center; gap: 3px; height: 16px; }
+    .wave span { width: 3px; background: #2563EB; border-radius: 2px; animation: waveAnim 1s infinite ease-in-out; }
+    .wave span:nth-child(2) { animation-delay: 0.15s; }
+    .wave span:nth-child(3) { animation-delay: 0.3s; }
+    @keyframes waveAnim { 0%, 100% { height: 4px; } 50% { height: 16px; } }
+
+    .timeline { display: flex; flex-direction: column; gap: 0.65rem; max-height: 360px; overflow-y: auto; }
+    .tl-item { background: #FFFFFF; border-radius: 14px; padding: 0.8rem 0.9rem; border: 1px solid #EAE5D9; }
+    .tl-top { display: flex; justify-content: space-between; font-size: 0.78rem; color: #71717A; margin-bottom: 0.25rem; }
+    .tl-region { font-weight: 700; color: #B91C1C; }
+    .tl-msg { font-size: 0.85rem; color: #27272A; }
+    .empty { color: #71717A; font-size: 0.85rem; text-align: center; padding: 1.25rem; }
+  </style>
+</head>
+<body>
+<div id="authBox" style="max-width:420px;margin:12vh auto;padding:26px;background:white;border-radius:20px;box-shadow:0 12px 36px #0001">
+<h1 style="margin-bottom:12px">MIKASA</h1><p style="margin-bottom:16px">Acceso autorizado al hogar</p>
+<form id="authForm" style="display:grid;gap:12px"><label>Correo<input type="email" id="authEmail" required autocomplete="username" style="display:block;width:100%;padding:10px"></label><label>Contraseña<input type="password" id="authPassword" required autocomplete="current-password" style="display:block;width:100%;padding:10px"></label><button class="btn btn-dark" type="submit">Ingresar</button><p id="authError" role="status"></p></form></div>
+
+  <div class="shell" id="appShell" style="display:none">
+    <aside class="sidebar">
+      <div>
+        <div class="logo"><span class="logo-dot"></span> HogarSeguro</div>
+        <div class="nav-label">General</div><button class="nav-item" onclick="logout()">Cerrar sesión</button>
+        <div class="nav-group">
+          <button class="nav-item active" id="navHome" onclick="volverInicio()">🏠 Resumen</button>
+          <button class="nav-item" id="navRutinas" onclick="abrirRutinas()">◷ Rutinas</button>
+          <button class="nav-item" onclick="toggleAudio('Hogar')">🎙️ Micrófono</button>
+        </div>
+      </div>
+      <div class="gw-status-box" id="gwStatusBox">
+        <span class="dot gray"></span>Conectando a Supabase...
+      </div>
+    </aside>
+
+    <main class="main">
+      <div id="viewHome">
+        <div class="greeting" style="margin-bottom:1.1rem;">
+          <h1>Bienvenido al monitor</h1>
+          <p>Seguimiento en tiempo real del bienestar en cada región del hogar (Supabase Cloud).</p>
+        </div>
+
+        <div class="hero waiting" id="heroBanner" style="margin-bottom:1.25rem;">
+          <div>
+            <div class="hero-title" id="heroTitle">Conectando...</div>
+            <div class="hero-desc" id="heroDesc">Consultando lecturas en la nube</div>
+          </div>
+          <button class="btn btn-dark" id="btnMicHero" onclick="toggleAudio('Hogar')">🎙️ Información de sonido</button>
+        </div>
+
+        <div class="section-title" style="margin-bottom:0.85rem;">
+          Regiones del hogar <span>Haz clic en una región para ver sensores y gráficas</span>
+        </div>
+        <div class="bento-grid" id="regionsGrid">
+          <div class="empty">Esperando datos en Supabase...</div>
+        </div>
+      </div>
+
+      <div id="viewRegion" style="display:none;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:0.5rem;">
+          <button class="btn btn-soft" onclick="volverInicio()">← Volver al resumen</button>
+          <button class="btn btn-dark" onclick="toggleAudio(regionSeleccionada)">🎙️ Información de sonido</button>
+        </div>
+
+        <div class="greeting" style="margin-bottom:1rem;">
+          <h1 id="detailTitle">Región</h1>
+          <p>Selecciona un sensor para ver su gráfica de comportamiento.</p>
+        </div>
+
+        <div class="bento-grid" id="sensorsGrid" style="margin-bottom:1.25rem;"></div>
+
+        <div class="chart-card" id="chartPanel" style="display:none;">
+          <div class="chart-head">
+            <strong id="chartTitle">Historial del sensor</strong>
+            <span id="chartRange" style="font-size:0.8rem;color:#71717A;"></span>
+          </div>
+          <canvas id="sensorChart" width="760" height="230"></canvas>
+        </div>
+      </div>
+
+      <!-- VISTA 3: Rutinas diarias (Supabase) -->
+      <div id="viewRutinas" style="display:none;">
+        <div class="greeting" style="margin-bottom:1.1rem;">
+          <h1>Mis rutinas diarias</h1>
+          <p>Crea horarios esperados desde cualquier celular; la Milk-V los sincroniza automáticamente y avisa por Telegram.</p>
+        </div>
+
+        <div class="chart-card" style="margin-bottom:1.25rem;">
+          <form id="rutinaForm" style="display:grid;gap:0.85rem;">
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:0.75rem;">
+              <div>
+                <label style="display:block;font-size:0.78rem;font-weight:700;color:#52525B;margin-bottom:0.3rem;">Actividad</label>
+                <input id="rName" required maxlength="80" placeholder="Ej. Ir al baño en la mañana" style="width:100%;padding:0.65rem 0.85rem;border:1px solid #D4D0C5;border-radius:12px;font-size:0.88rem;">
+              </div>
+              <div>
+                <label style="display:block;font-size:0.78rem;font-weight:700;color:#52525B;margin-bottom:0.3rem;">Región</label>
+                <select id="rRegion" required style="width:100%;padding:0.65rem 0.85rem;border:1px solid #D4D0C5;border-radius:12px;font-size:0.88rem;background:#fff;">
+                  <option value="Entrada">Entrada</option>
+                  <option value="Bano">Baño</option>
+                  <option value="Habitacion">Habitación</option>
+                </select>
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:0.75rem;align-items:end;">
+              <div>
+                <label style="display:block;font-size:0.78rem;font-weight:700;color:#52525B;margin-bottom:0.3rem;">Hora (Colombia)</label>
+                <input id="rHour" type="time" required style="width:100%;padding:0.65rem 0.85rem;border:1px solid #D4D0C5;border-radius:12px;font-size:0.88rem;">
+              </div>
+              <div>
+                <label style="display:block;font-size:0.78rem;font-weight:700;color:#52525B;margin-bottom:0.3rem;">Tolerancia</label>
+                <input id="rGrace" type="number" min="1" max="360" value="5" required style="width:100%;padding:0.65rem 0.85rem;border:1px solid #D4D0C5;border-radius:12px;font-size:0.88rem;">
+              </div>
+              <div>
+                <label style="display:block;font-size:0.78rem;font-weight:700;color:#52525B;margin-bottom:0.3rem;">Unidad</label>
+                <select id="rUnit" style="width:100%;padding:0.65rem 0.85rem;border:1px solid #D4D0C5;border-radius:12px;font-size:0.88rem;background:#fff;">
+                  <option value="60">Minutos</option>
+                  <option value="1">Segundos</option>
+                </select>
+              </div>
+              <button class="btn btn-dark" type="submit" id="rSaveBtn" style="justify-content:center;">+ Guardar rutina</button>
+            </div>
+            <div id="rStatus" style="font-size:0.82rem;color:#2563EB;font-weight:600;"></div>
+          </form>
+        </div>
+
+        <div class="section-title" style="margin-bottom:0.75rem;">Rutinas activas</div>
+        <div id="rutinasList" style="display:flex;flex-direction:column;gap:0.65rem;">
+          <div class="empty">Cargando rutinas...</div>
+        </div>
+      </div>
+    </main>
+
+    <aside class="right-panel">
+      <div class="audio-card">
+        <h3>Detector acústico</h3>
+        <p>El módulo D0 detecta sonido por umbral; no transmite audio.</p>
+        <div class="wave-box" id="waveBox">
+          <div class="wave"><span></span><span></span><span></span></div>
+          <span id="waveText">Escuchando...</span>
+        </div>
+        <button class="btn btn-dark" style="width:100%;justify-content:center;" id="btnMicSide" onclick="toggleAudio('Hogar')">🎙️ Información de sonido</button>
+      </div>
+
+      <div>
+        <div class="section-title" style="margin-bottom:0.75rem;">Alertas recientes</div>
+        <div class="timeline" id="alertsTimeline">
+          <div class="empty">Sin alertas registradas. Todo tranquilo.</div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://fmajjpweefjgoxdlnkfr.supabase.co/rest/v1/lecturas';
+    const SUPABASE_RUTINAS_URL = 'https://fmajjpweefjgoxdlnkfr.supabase.co/rest/v1/rutinas';
+    const SUPABASE_KEY = 'sb_publishable_bKL7J42LcHGToMT-RQ_Feg_mqjONl5P';
+    const TIMEOUT_SEGUNDOS = 15;
+
+    let accessToken = null;
+    const AUTH_URL = new URL('/auth/v1/token?grant_type=password', SUPABASE_URL).href;
+    function apiHeaders(extra={}) { return {apikey:SUPABASE_KEY, Authorization:'Bearer '+accessToken,...extra}; }
+    function logout(msg='Sesión cerrada') { accessToken=null;document.getElementById('appShell').style.display='none';document.getElementById('authBox').style.display='block';document.getElementById('authError').textContent=msg; }
+    document.getElementById('authForm').addEventListener('submit',async e=>{
+      e.preventDefault();const p=document.getElementById('authPassword');const msg=document.getElementById('authError');
+      try { const r=await fetch(AUTH_URL,{method:'POST',headers:{apikey:SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify({email:document.getElementById('authEmail').value,password:p.value})});if(!r.ok)throw Error('Credenciales incorrectas o servicio no disponible');const x=await r.json();if(!x.access_token)throw Error('Sin sesión válida');accessToken=x.access_token;p.value='';document.getElementById('authBox').style.display='none';document.getElementById('appShell').style.display='';volverInicio();actualizar(); } catch(err){msg.textContent=err.message;} finally{p.value='';}
+    });
+    let estado = { nodos: {}, historial_sensores: {}, alertas: [], ultimaHora: '--', conectado: false };
+    let regionSeleccionada = null;
+    let sensorSeleccionado = null;
+    let audioActivo = false;
+    let audioOrigen = 'Hogar';
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = String(text);
+      return div.innerHTML.replace(/'/g,'&#39;').replace(/"/g,'&quot;');
+    }
+
+    function formatHora(isoStr) {
+      const d = new Date(isoStr);
+      return d.toLocaleTimeString('es-CO', { hour12: false });
+    }
+
+    function toggleAudio(origen) { alert('El micrófono D0 solo detecta un umbral acústico. Consulta Sonido en Habitación; no hay audio en vivo.'); }
+
+    function abrirRegion(nombre) {
+      regionSeleccionada = nombre;
+      sensorSeleccionado = null;
+      document.getElementById('viewHome').style.display = 'none';
+      document.getElementById('viewRutinas').style.display = 'none';
+      document.getElementById('viewRegion').style.display = 'block';
+      document.getElementById('chartPanel').style.display = 'none';
+      renderRegionDetalle();
+    }
+
+    function volverInicio() {
+      regionSeleccionada = null;
+      sensorSeleccionado = null;
+      document.getElementById('viewRegion').style.display = 'none';
+      document.getElementById('viewRutinas').style.display = 'none';
+      document.getElementById('viewHome').style.display = 'block';
+      document.getElementById('navHome').classList.add('active');
+      document.getElementById('navRutinas').classList.remove('active');
+    }
+
+    function abrirRutinas() {
+      regionSeleccionada = null;
+      sensorSeleccionado = null;
+      document.getElementById('viewHome').style.display = 'none';
+      document.getElementById('viewRegion').style.display = 'none';
+      document.getElementById('viewRutinas').style.display = 'block';
+      document.getElementById('navHome').classList.remove('active');
+      document.getElementById('navRutinas').classList.add('active');
+      cargarRutinas();
+    }
+
+    async function cargarRutinas() {
+      const box = document.getElementById('rutinasList');
+      try {
+        const res = await fetch(`${SUPABASE_RUTINAS_URL}?enabled=eq.true&order=id.desc`, {
+          headers: apiHeaders()
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const lista = await res.json();
+        if (lista.length === 0) {
+          box.innerHTML = '<div class="empty">No hay rutinas activas todavía. Crea una arriba.</div>';
+          return;
+        }
+        box.innerHTML = lista.map(r => {
+          const tol = r.grace >= 60 ? `${Math.round(r.grace / 60)} min` : `${r.grace} seg`;
+          return `
+            <div class="tl-item" style="display:flex;justify-content:space-between;align-items:center;gap:1rem;">
+              <div>
+                <div style="font-weight:700;color:#18181B;">${escapeHtml(r.name)}</div>
+                <div style="font-size:0.8rem;color:#71717A;">Región: <b>${escapeHtml(r.region)}</b> · Hora: <b>${escapeHtml(r.hhmm)}</b> · Tolerancia: ${tol}</div>
+              </div>
+              <button class="btn btn-soft" onclick="desactivarRutina(${r.id})">Desactivar</button>
+            </div>
+          `;
+        }).join('');
+      } catch (e) {
+        box.innerHTML = `<div class="empty">Error cargando rutinas: ${escapeHtml(e.message)}</div>`;
+      }
+    }
+
+    async function desactivarRutina(id) {
+      try {
+        const res = await fetch(`${SUPABASE_RUTINAS_URL}?id=eq.${id}`, {
+          method: 'PATCH',
+          headers: apiHeaders({'Content-Type':'application/json'}),
+          body: JSON.stringify({ enabled: false })
+        });
+        if(!res.ok) throw Error('HTTP '+res.status);
+        cargarRutinas();
+      } catch (e) {
+        console.error('Error desactivando rutina:', e);
+      }
+    }
+
+    document.getElementById('rutinaForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('rSaveBtn');
+      const status = document.getElementById('rStatus');
+      btn.disabled = true;
+      status.textContent = 'Guardando en Supabase...';
+      try {
+        const grace = Number(document.getElementById('rGrace').value) * Number(document.getElementById('rUnit').value);
+        if(!Number.isInteger(grace)||grace<10||grace>21600)throw Error('Tolerancia entre 10 segundos y 6 horas');
+        const res = await fetch(SUPABASE_RUTINAS_URL, {
+          method: 'POST',
+          headers: apiHeaders({'Content-Type':'application/json','Prefer':'return=minimal'}),
+          body: JSON.stringify({
+            name: document.getElementById('rName').value.trim(),
+            region: document.getElementById('rRegion').value,
+            hhmm: document.getElementById('rHour').value,
+            grace,
+            enabled: true
+          })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        document.getElementById('rName').value = '';
+        status.textContent = '✓ Rutina guardada. La Milk-V la sincronizará en unos segundos.';
+        cargarRutinas();
+      } catch (err) {
+        status.textContent = `Error: ${err.message}`;
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    function seleccionarSensor(sensor) {
+      sensorSeleccionado = sensor;
+      renderRegionDetalle();
+    }
+
+    function procesarFilas(filas) {
+      const ahoraMs = Date.now();
+      const nodos = {};
+      const historial_sensores = {};
+      const alertas = [];
+
+      // Las filas llegan de más reciente a más antigua
+      for (const row of filas) {
+        const reg = row.region; if(!['Entrada','Bano','Habitacion','Sistema'].includes(reg))continue;
+        const tsMs = new Date(row.created_at).getTime();
+        const hora = formatHora(row.created_at);
+        const inactivoSeg = Math.max(0, Math.floor((ahoraMs - tsMs) / 1000));
+
+        // Guardamos el registro más reciente por región
+        if (!nodos[reg]) {
+          nodos[reg] = {
+            conectado: row.conectado && inactivoSeg <= TIMEOUT_SEGUNDOS,
+            alerta: row.alerta,
+            sensores: row.sensores || {},
+            hora,
+            inactivoSeg,
+          };
+        }
+
+        // Alertas (evita duplicados seguidos)
+        if (row.alerta && alertas.length < 20) {
+          const prev = alertas[alertas.length - 1];
+          if (!prev || prev.region !== reg || prev.mensaje !== row.alerta) {
+            alertas.push({ region: reg, mensaje: row.alerta, hora });
+          }
+        }
+      }
+
+      // Historial en orden cronológico (antiguo -> nuevo) para graficar
+      for (let i = filas.length - 1; i >= 0; i--) {
+        const row = filas[i];
+        const reg = row.region; if(!['Entrada','Bano','Habitacion','Sistema'].includes(reg))continue;
+        const hora = formatHora(row.created_at);
+        if (!historial_sensores[reg]) historial_sensores[reg] = {};
+        for (const [sNombre, sVal] of Object.entries(row.sensores || {})) {
+          if(!/^[A-Za-z0-9_]+$/.test(sNombre))continue;
+          if (typeof sVal === 'number') {
+            if (!historial_sensores[reg][sNombre]) historial_sensores[reg][sNombre] = [];
+            historial_sensores[reg][sNombre].push({ hora, valor: sVal });
+          }
+        }
+      }
+
+      const ultimaFila = filas[0];
+      const ultimaHora = ultimaFila ? formatHora(ultimaFila.created_at) : '--';
+      const inactivoGlobal = ultimaFila ? Math.floor((ahoraMs - new Date(ultimaFila.created_at).getTime()) / 1000) : 999;
+
+      estado = {
+        nodos,
+        historial_sensores,
+        alertas,
+        ultimaHora,
+        conectado: Boolean(ultimaFila) && inactivoGlobal <= TIMEOUT_SEGUNDOS,
+      };
+    }
+
+    function renderHome() {
+      const { nodos, alertas, ultimaHora, conectado } = estado;
+      const entries = Object.entries(nodos);
+
+      const gwBox = document.getElementById('gwStatusBox');
+      gwBox.innerHTML = conectado
+        ? `<span class="dot green"></span>En línea · ${ultimaHora}`
+        : `<span class="dot red"></span>Sin señal reciente`;
+
+      const hero = document.getElementById('heroBanner');
+      const title = document.getElementById('heroTitle');
+      const desc = document.getElementById('heroDesc');
+      const alertasActivas = entries.filter(([_, info]) => info.conectado && info.alerta);
+
+      if (entries.length === 0) {
+        hero.className = 'hero waiting';
+        title.textContent = 'Esperando lecturas...';
+        desc.textContent = 'Aún no hay datos guardados en Supabase';
+      } else if (!conectado) {
+        hero.className = 'hero alert';
+        title.textContent = 'Sin conexión con el hogar';
+        desc.textContent = `Última señal recibida a las ${ultimaHora}.`;
+      } else if (alertasActivas.length > 0) {
+        hero.className = 'hero alert';
+        const [reg, info] = alertasActivas[0];
+        title.textContent = '⚠️ Actividad inusual detectada';
+        desc.textContent = `En ${reg}: ${info.alerta}`;
+      } else {
+        hero.className = 'hero ok';
+        title.textContent = 'Datos recientes';
+        desc.textContent = `Lecturas recibidas de ${entries.length} regiones; no confirman bienestar.`;
+      }
+
+      const grid = document.getElementById('regionsGrid');
+      if (entries.length > 0) {
+        grid.innerHTML = entries.map(([nombre, info], idx) => {
+          const online = info.conectado;
+          const tieneAlerta = online && info.alerta;
+          const pillClass = !online ? 'off' : (tieneAlerta ? 'alert' : '');
+          const pillText = !online ? 'Sin conexión' : (tieneAlerta ? 'Alerta' : 'Normal');
+          const summary = !online
+            ? `Último dato a las ${info.hora}.`
+            : (tieneAlerta ? info.alerta : 'Lectura disponible.');
+
+          const pills = Object.entries(info.sensores || {}).map(([s, v]) =>
+            `<span class="sensor-pill">${escapeHtml(s.replaceAll('_', ' '))}: <b>${escapeHtml(v)}</b></span>`
+          ).join('');
+
+          return `
+            <div class="region-card pastel-${idx % 4} ${!online ? 'offline' : ''} ${tieneAlerta ? 'has-alert' : ''}" onclick="abrirRegion('${escapeHtml(nombre)}')">
+              <div class="card-top">
+                <span class="region-name">${escapeHtml(nombre)}</span>
+                <span class="pill ${pillClass}">${pillText}</span>
+              </div>
+              <div class="region-desc">${escapeHtml(summary)}</div>
+              <div class="sensor-pills">${pills}</div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const tl = document.getElementById('alertsTimeline');
+      if (alertas.length > 0) {
+        tl.innerHTML = alertas.map(a => `
+          <div class="tl-item">
+            <div class="tl-top">
+              <span class="tl-region">${escapeHtml(a.region)}</span>
+              <span>${a.hora}</span>
+            </div>
+            <div class="tl-msg">${escapeHtml(a.mensaje)}</div>
+          </div>
+        `).join('');
+      }
+    }
+
+    function renderRegionDetalle() {
+      if (!regionSeleccionada) return;
+      const info = estado.nodos[regionSeleccionada];
+      if (!info) return;
+
+      document.getElementById('detailTitle').textContent = regionSeleccionada;
+      const grid = document.getElementById('sensorsGrid');
+      const sensores = Object.entries(info.sensores || {}).filter(([k])=>/^[A-Za-z0-9_]+$/.test(k));
+
+      grid.innerHTML = sensores.map(([sNombre, sVal]) => `
+        <div class="sensor-card ${sensorSeleccionado === sNombre ? 'selected' : ''}" onclick="seleccionarSensor('${escapeHtml(sNombre)}')">
+          <div class="s-label">${escapeHtml(sNombre.replaceAll('_', ' '))}</div>
+          <div class="s-val">${escapeHtml(sVal)}</div>
+          <div class="s-hint">Clic para ver historial</div>
+        </div>
+      `).join('');
+
+      if (sensorSeleccionado) {
+        const serie = (estado.historial_sensores[regionSeleccionada] || {})[sensorSeleccionado] || [];
+        document.getElementById('chartPanel').style.display = 'block';
+        document.getElementById('chartTitle').textContent = `${sensorSeleccionado.replaceAll('_', ' ')} · ${regionSeleccionada}`;
+        dibujarGrafica(serie.slice(-40));
+      }
+    }
+
+    function dibujarGrafica(serie) {
+      const canvas = document.getElementById('sensorChart');
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const puntos = serie.filter(p => typeof p.valor === 'number');
+      if (puntos.length < 2) {
+        ctx.fillStyle = '#71717A';
+        ctx.font = '14px Segoe UI, sans-serif';
+        ctx.fillText('Esperando más lecturas para dibujar la curva...', 20, h / 2);
+        return;
+      }
+
+      const vals = puntos.map(p => p.valor);
+      let min = Math.min(...vals);
+      let max = Math.max(...vals);
+      if (min === max) { min -= 1; max += 1; }
+      document.getElementById('chartRange').textContent = `Mín: ${min.toFixed(1)} · Máx: ${max.toFixed(1)}`;
+
+      const padL = 46, padR = 20, padT = 20, padB = 30;
+      const gw = w - padL - padR;
+      const gh = h - padT - padB;
+
+      ctx.strokeStyle = '#EAE5D9';
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= 4; i++) {
+        const y = padT + (gh * i) / 4;
+        ctx.beginPath();
+        ctx.moveTo(padL, y);
+        ctx.lineTo(w - padR, y);
+        ctx.stroke();
+
+        const labelVal = (max - ((max - min) * i) / 4).toFixed(1);
+        ctx.fillStyle = '#71717A';
+        ctx.font = '11px Segoe UI, sans-serif';
+        ctx.fillText(labelVal, 6, y + 4);
+      }
+
+      const coords = puntos.map((p, idx) => ({
+        x: padL + (gw * idx) / (puntos.length - 1),
+        y: padT + gh - ((p.valor - min) / (max - min)) * gh,
+      }));
+
+      const grad = ctx.createLinearGradient(0, padT, 0, padT + gh);
+      grad.addColorStop(0, 'rgba(234, 154, 72, 0.35)');
+      grad.addColorStop(1, 'rgba(234, 154, 72, 0.02)');
+
+      ctx.beginPath();
+      ctx.moveTo(coords[0].x, padT + gh);
+      ctx.lineTo(coords[0].x, coords[0].y);
+      for (let i = 0; i < coords.length - 1; i++) {
+        const xc = (coords[i].x + coords[i + 1].x) / 2;
+        const yc = (coords[i].y + coords[i + 1].y) / 2;
+        ctx.quadraticCurveTo(coords[i].x, coords[i].y, xc, yc);
+      }
+      ctx.lineTo(coords[coords.length - 1].x, coords[coords.length - 1].y);
+      ctx.lineTo(coords[coords.length - 1].x, padT + gh);
+      ctx.closePath();
+      ctx.fillStyle = grad;
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(coords[0].x, coords[0].y);
+      for (let i = 0; i < coords.length - 1; i++) {
+        const xc = (coords[i].x + coords[i + 1].x) / 2;
+        const yc = (coords[i].y + coords[i + 1].y) / 2;
+        ctx.quadraticCurveTo(coords[i].x, coords[i].y, xc, yc);
+      }
+      ctx.lineTo(coords[coords.length - 1].x, coords[coords.length - 1].y);
+      ctx.strokeStyle = '#D97706';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      const last = coords[coords.length - 1];
+      ctx.beginPath();
+      ctx.arc(last.x, last.y, 4.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#18181B';
+      ctx.fill();
+
+      ctx.fillStyle = '#71717A';
+      ctx.font = '11px Segoe UI, sans-serif';
+      ctx.fillText(puntos[0].hora, padL, h - 8);
+      ctx.fillText(puntos[puntos.length - 1].hora, w - padR - 50, h - 8);
+    }
+
+    let fetching=false;
+    async function actualizar() {
+      if(!accessToken||fetching)return;fetching=true;
+      try {
+        const res = await fetch(`${SUPABASE_URL}?gateway=eq.mikasa_3_nodos&order=created_at.desc&limit=120`, {
+          headers: apiHeaders()
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const filas = await res.json();
+        procesarFilas(filas);
+        renderHome();
+        if (regionSeleccionada) renderRegionDetalle();
+      } catch (e) {
+        console.error('Error consultando Supabase:', e);
+        if(String(e.message).includes('HTTP 401'))logout('Sesión vencida. Ingresa de nuevo.');
+        else document.getElementById('gwStatusBox').textContent='Error consultando Supabase';
+      } finally {fetching=false;}
+    }
+
+    actualizar();
+    setInterval(actualizar, 500);
+  </script>
+</body>
+</html>
